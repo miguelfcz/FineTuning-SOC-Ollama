@@ -84,7 +84,7 @@ def prepare_data(tokenizer):
         tokenized = tokenizer(
             prompt,
             truncation=True,
-            max_length=512,
+            max_length=384,
             padding=False
         )
         # Em Causal LM, labels são idênticos aos input_ids (auto-regressivo)
@@ -133,7 +133,10 @@ def main():
     lora_config = LoraConfig(
         r=16,                           # Posto da matriz (rank)
         lora_alpha=32,                  # Fator de escala alfa
-        target_modules=["q_proj", "v_proj", "k_proj", "o_proj"], # Projeções de atenção
+        target_modules=[
+            "q_proj", "k_proj", "v_proj", "o_proj",   # Camadas de atenção
+            "gate_proj", "up_proj", "down_proj"       # Camadas MLP (precisão factual)
+        ],
         lora_dropout=0.05,              # Regularização contra overfitting
         bias="none",
         task_type=TaskType.CAUSAL_LM
@@ -144,18 +147,18 @@ def main():
     # 6. Hiperparâmetros de Treinamento
     training_args = TrainingArguments(
         output_dir=os.path.join(BASE_DIR, "training", "checkpoints"),
-        num_train_epochs=3,
+        num_train_epochs=5,
         per_device_train_batch_size=2,
         per_device_eval_batch_size=2,
         gradient_accumulation_steps=4,  # Efetivo batch_size = 8
         learning_rate=2e-4,
-        warmup_steps=3,
+        warmup_steps=5,
         weight_decay=0.01,
         logging_steps=2,
         eval_strategy="steps",
-        eval_steps=5,
+        eval_steps=10,
         save_strategy="steps",
-        save_steps=10,
+        save_steps=20,
         save_total_limit=1,
         report_to="none",
         fp16=False,                     # Otimizado para estabilidade em CPU
